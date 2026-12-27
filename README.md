@@ -1,4 +1,4 @@
-# Irodori — Daftar Kosakata Tingkat Dasar 2
+# Irodori — Nyuumon, Tingkat Dasar 1, Tingkat Dasar 2
 
 Aplikasi web (PWA) untuk menghafal kosakata Irodori Tingkat Dasar 2 (18 bab): mode hafalan, kuis pilihan ganda, daftar kata, dan progres. Tampilan gelap.
 
@@ -63,3 +63,11 @@ Buka ulang aplikasi; data terbaru akan muncul saat online.
 ## Membuka hari
 
 Semua hari terbuka sejak awal, dan bisa dikerjakan dalam urutan apa pun.
+
+## Buku
+
+- Irodori Nyuumon: 18 bab, 1065 kata
+- Irodori Tingkat Dasar 1: 18 bab, 1008 kata
+- Irodori Tingkat Dasar 2: 18 bab, 1697 kata
+
+Setiap bab berisi seluruh kata dalam bab itu. Dropdown dikelompokkan per buku.

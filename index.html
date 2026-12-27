@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1115">
-<title>Irodori Dasar 2</title>
+<title>Irodori</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -49,7 +49,7 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 40px;touch-action:pan-y}
 <body>
 <header>
   <div class="wrap">
-    <h1>Irodori · Tingkat Dasar 2</h1>
+    <h1>Irodori</h1>
     <nav>
       <button data-v="hafal" class="active">Hafalan</button>
       <button data-v="kuis">Kuis</button>
@@ -180,12 +180,21 @@ async function init(){
 }
 
 function renderSelect(){
-  $('#day').innerHTML = DATA.days.map(d => {
-    const open = isOpen(d.day);
-    const label = `Bab ${d.day} (${d.words.length} kata)${S.done[d.day] ? ' ✓' : ''}`;
-    return `<option value="${d.day}" ${open ? '' : 'disabled'}>${label}</option>`;
+  // dropdown dikelompokkan per buku (Nyuumon, Tingkat Dasar 1, Tingkat Dasar 2)
+  $('#day').innerHTML = DATA.books.map(bk => {
+    const opts = DATA.days.filter(d => d.book === bk.id).map(d => {
+      const label = `Bab ${d.set} (${d.words.length} kata)${S.done[d.day] ? ' ✓' : ''}`;
+      return `<option value="${d.day}">${label}</option>`;
+    }).join('');
+    return `<optgroup label="${esc(bk.nama)}">${opts}</optgroup>`;
   }).join('');
   $('#day').value = S.day;
+}
+
+// kata pengecoh diambil dari buku yang sama
+function poolWords(){
+  const b = dayObj(S.day).book;
+  return DATA.days.filter(d => d.book === b).flatMap(d => d.words);
 }
 
 function show(v){
@@ -257,7 +266,7 @@ function makeQ(w){
   const t = types[Math.floor(Math.random() * types.length)];
   const answer = t.ans(w);
   const seen = new Map();
-  for (const x of allWords()) {
+  for (const x of poolWords()) {
     if (x === w) continue;
     const v = t.opt(x);
     if (v !== answer && !seen.has(v)) seen.set(v, x);
