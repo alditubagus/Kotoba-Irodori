@@ -42,6 +42,8 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 40px;touch-action:pan-y}
 .side{font-size:17px;color:var(--muted)}
 .qp{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px}
 .hint{margin-top:14px;text-align:center}
+.fu{font-size:22px;color:var(--accent);margin-left:4px;font-weight:400}
+#qinfo{min-height:28px;margin-top:12px;font-size:18px}
 </style>
 </head>
 <body>
@@ -85,6 +87,7 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 40px;touch-action:pan-y}
       <div class="card" style="cursor:default">
         <div class="muted" id="qlabel"></div>
         <div class="kanji qp" id="qprompt"></div>
+        <div id="qinfo"></div>
       </div>
       <div class="opts" id="qopts"></div>
       <div class="row"><button class="btn hidden" id="qnext"></button></div>
@@ -207,8 +210,8 @@ function renderHafal(){
   S.i = Math.min(S.i, w.length - 1);
   const x = cur();
   $('#hcount').textContent = `Bab ${S.day} · ${S.i + 1} / ${w.length}`;
-  $('#hkanji').textContent = x.kanji;
-  $('#hkana').textContent = S.reveal ? x.kana : '';
+  $('#hkanji').innerHTML = furiHtml(x);
+  $('#hkana').textContent = '';
   $('#harti').textContent = S.reveal ? x.arti : '';
   $('#hreveal').textContent = S.reveal ? 'Sembunyikan' : 'Tampilkan';
   const known = !!S.known[wkey(x)];
@@ -235,32 +238,44 @@ function editDist(a, b){
   return prev[y.length];
 }
 
+// furigana: 東（ひがし）; kata tanpa kanji tidak diberi
+const furi = w => (kanjiCount(w.kanji) && w.kana !== w.kanji) ? `${w.kanji}（${w.kana}）` : w.kanji;
+const furiHtml = w => (kanjiCount(w.kanji) && w.kana !== w.kanji)
+  ? `${esc(w.kanji)}<span class="fu">（${esc(w.kana)}）</span>` : esc(w.kanji);
+
+// soal kanji→kana: kanji TANPA furigana (ini soal cara baca)
+// soal kana→kanji: pilihan kanji TANPA furigana (ini soal cara baca)
+// soal arti→kanji: pilihan kanji DENGAN furigana
 const QTYPES = [
-  {kind:'kana',  label:'Apa bacaan kata ini?',          prompt:w => w.kanji, ans:w => w.kana,  opt:w => w.kana,  side:w => w.arti},
-  {kind:'kanji', label:'Pilih kanji untuk bacaan ini:', prompt:w => w.kana,  ans:w => w.kanji, opt:w => w.kanji, side:null},
-  {kind:'kanji', label:'Pilih kanji untuk arti ini:',   prompt:w => w.arti,  ans:w => w.kanji, opt:w => w.kanji, side:null},
+  {kind:'kana',  label:'Apa bacaan kata ini?',          prompt:w => w.kanji, ans:w => w.kana,  opt:w => w.kana,  disp:w => w.kana},
+  {kind:'kanji', label:'Pilih kanji untuk bacaan ini:', prompt:w => w.kana,  ans:w => w.kanji, opt:w => w.kanji, disp:w => w.kanji},
+  {kind:'kanji', label:'Pilih kanji untuk arti ini:',   prompt:w => w.arti,  ans:w => w.kanji, opt:w => w.kanji, disp:w => furi(w)},
 ];
 
-// pengecoh dibuat seperti soal JLPT:
-// - jawaban kana: pengecoh kana dengan jumlah huruf sama dan bunyi/bentuk mirip
-// - jawaban kanji: pengecoh dengan jumlah kanji sama, diutamakan yang berbagi kanji
 function makeQ(w){
   const types = w.kanji === w.kana ? [QTYPES[2]] : QTYPES;   // kata katakana: hanya soal arti
   const t = types[Math.floor(Math.random() * types.length)];
   const answer = t.ans(w);
-  const cands = [...new Set(allWords().filter(x => x !== w).map(t.opt))].filter(v => v !== answer);
-  const scored = shuffle(cands).map(v => {
+  const seen = new Map();
+  for (const x of allWords()) {
+    if (x === w) continue;
+    const v = t.opt(x);
+    if (v !== answer && !seen.has(v)) seen.set(v, x);
+  }
+  const cands = [...seen.entries()].map(([v, x]) => ({v, x}));
+  const scored = shuffle(cands).map(c => {
     let s;
     if (t.kind === 'kana') {
-      s = Math.abs(len(v) - len(answer)) * 10 + editDist(v, answer) * 2;
+      s = Math.abs(len(c.v) - len(answer)) * 10 + editDist(c.v, answer) * 2;
     } else {
-      const shares = [...answer].some(c => isKanji(c) && v.includes(c));
-      s = Math.abs(cnt(v) - cnt(answer)) * 10 + Math.abs(len(v) - len(answer)) * 2 + (shares ? 0 : 3);
+      const shares = [...answer].some(ch => isKanji(ch) && c.v.includes(ch));
+      s = Math.abs(cnt(c.v) - cnt(answer)) * 10 + Math.abs(len(c.v) - len(answer)) * 2 + (shares ? 0 : 3);
     }
-    return {v, s: s + Math.random() * 0.5};
+    return {c, s: s + Math.random() * 0.5};
   }).sort((a, b) => a.s - b.s);
-  const wrong = scored.slice(0, 3).map(x => x.v);
-  return {w, t, answer, prompt: t.prompt(w), side: t.side ? t.side(w) : '', opts: shuffle([answer, ...wrong])};
+  const wrong = scored.slice(0, 3).map(x => ({v: x.c.v, d: t.disp(x.c.x)}));
+  const right = {v: answer, d: t.disp(w)};
+  return {w, t, answer, prompt: t.prompt(w), opts: shuffle([right, ...wrong])};
 }
 
 function pickReview(n){
@@ -289,25 +304,27 @@ function renderQ(){
   $('#qprog div').style.width = (S.qi / S.quiz.length * 100) + '%';
   $('#qcount').textContent = `Soal ${S.qi + 1} / ${S.quiz.length}`;
   $('#qlabel').textContent = q.t.label;
-  $('#qprompt').innerHTML = `<span>${esc(q.prompt)}</span>` + (q.side ? `<span class="side">${esc(q.side)}</span>` : '');
+  $('#qprompt').textContent = q.prompt;
   $('#qopts').innerHTML = q.opts.map((o, k) =>
-    `<button class="opt" data-k="${k}"><span>${'abcd'[k]}. ${esc(o)}</span><span class="mk"></span></button>`).join('');
+    `<button class="opt" data-k="${k}"><span>${'abcd'[k]}. ${esc(o.d)}</span><span class="mk"></span></button>`).join('');
   $('#qopts').querySelectorAll('.opt').forEach(b => b.onclick = () => answer(+b.dataset.k));
   const a = S.ans[S.qi];
-  if (a) paint(a.chosen, q.opts.indexOf(q.answer));
-  else $('#qnext').classList.add('hidden');
+  if (a) paint(a.chosen, q.opts.findIndex(o => o.v === q.answer));
+  else { $('#qnext').classList.add('hidden'); $('#qinfo').textContent = ''; }
 }
 
 function answer(k){
   if (S.ans[S.qi]) return;                  // sekali jawab, tidak bisa diubah
   const q = S.quiz[S.qi];
-  const correct = q.opts.indexOf(q.answer);
+  const correct = q.opts.findIndex(o => o.v === q.answer);
   S.ans[S.qi] = {chosen: k, ok: k === correct};
   paint(k, correct);
 }
 
 // tanda ✓ di sebelah jawaban benar; ✗ di sebelah pilihan yang salah
 function paint(chosen, correct){
+  const q = S.quiz[S.qi];
+  $('#qinfo').innerHTML = `${furiHtml(q.w)} <span class="muted">— ${esc(q.w.arti)}</span>`;
   $('#qnext').textContent = S.qi + 1 < S.quiz.length ? 'Berikutnya →' : 'Selesai';
   $('#qnext').classList.remove('hidden');
   $('#qopts').querySelectorAll('.opt').forEach((b, k) => {
