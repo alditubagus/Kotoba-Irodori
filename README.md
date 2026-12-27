@@ -1,6 +1,6 @@
-# Irodori — Daftar Kosakata Tingkat Dasar 2
+# Nihongodayo — Persiapan JLPT N2
 
-Aplikasi web (PWA) untuk menghafal kosakata Irodori Tingkat Dasar 2 (18 bab): mode hafalan, kuis pilihan ganda, daftar kata, dan progres. Tampilan gelap.
+Aplikasi web (PWA) untuk menghafal kotoba JLPT N2: mode hafalan, kuis pilihan ganda, daftar kata, dan progres. Tampilan gelap.
 
 ## Struktur
 
