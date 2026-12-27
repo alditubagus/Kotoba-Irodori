@@ -1,6 +1,6 @@
-# Nihongodayo — Persiapan JLPT N2
+# Irodori — Daftar Kosakata Tingkat Dasar 2
 
-Aplikasi web (PWA) untuk menghafal kotoba JLPT N2: mode hafalan, kuis pilihan ganda, daftar kata, dan progres. Tampilan gelap.
+Aplikasi web (PWA) untuk menghafal kosakata Irodori Tingkat Dasar 2 (18 bab): mode hafalan, kuis pilihan ganda, daftar kata, dan progres. Tampilan gelap.
 
 ## Struktur
 
@@ -26,9 +26,9 @@ Aplikasi web (PWA) untuk menghafal kotoba JLPT N2: mode hafalan, kuis pilihan ga
 }
 ```
 
-- Setiap hari berisi 30 kata. Hari terakhir tiap set bisa berisi kurang dari 30.
+- Setiap entri `days` adalah satu bab yang berisi seluruh kata di bab tersebut (18 bab).
 - Pengecoh untuk soal dibuat otomatis dari kata lain dengan panjang yang mirip.
-- Semua hari selalu bisa dibuka, termasuk hari yang sudah pernah dipelajari.
+- Semua bab selalu bisa dibuka.
 
 ## Publikasi ke GitHub Pages
 
@@ -60,9 +60,6 @@ git push
 ```
 Buka ulang aplikasi; data terbaru akan muncul saat online.
 
-## Aturan membuka hari
+## Membuka hari
 
-- Hari 1 selalu terbuka.
-- Hari berikutnya terbuka setelah kuis hari sebelumnya selesai.
-- Hari yang sudah selesai bisa dibuka lagi kapan saja untuk latihan ulang.
-- Untuk membuka semua hari saat testing, ubah `isOpen` di `index.html` menjadi `const isOpen = () => true;`.
+Semua hari terbuka sejak awal, dan bisa dikerjakan dalam urutan apa pun.
